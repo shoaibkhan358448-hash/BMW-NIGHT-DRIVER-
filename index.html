@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMW Night Drive</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#050812;color:white;
+ font-family:Arial;text-align:center;
+ overflow:hidden;
+}
+h2{color:#32aaff;margin:10px}
+canvas{
+ width:100%;height:70vh;
+ background:#080d19;
+ display:block;
+}
+.controls{
+ display:flex;justify-content:center;gap:35px;
+ padding:12px;
+}
+button{
+ background:#087bd1;color:white;
+ border:2px solid #54baff;
+ border-radius:15px;
+ padding:18px 30px;
+ font-size:22px;
+}
+#info{font-size:17px;color:#75caff}
+</style>
+</head>
+<body>
+<h2>🏎 BMW NIGHT DRIVE</h2>
+<div id="info">SCORE: 0</div>
+<canvas id="game"></canvas>
+<div class="controls">
+<button id="left">⬅️</button>
+<button id="right">➡️</button>
+</div>
+<button onclick="restart()">RESTART</button>
+
+<script>
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+let w,h,car=0,score=0,speed=5;
+let obstacles=[],playing=true;
+let left=false,right=false;
+
+function resize(){
+ c.width=innerWidth;
+ c.height=innerHeight*.70;
+ w=c.width;h=c.height;
+}
+resize();
+onresize=resize;
+
+function road(){
+ ctx.fillStyle="#07100e";
+ ctx.fillRect(0,0,w,h);
+
+ let horizon=h*.28;
+ ctx.fillStyle="#171b29";
+ ctx.beginPath();
+ ctx.moveTo(w*.43,horizon);
+ ctx.lineTo(w*.57,horizon);
+ ctx.lineTo(w*.95,h);
+ ctx.lineTo(w*.05,h);
+ ctx.fill();
+
+ ctx.strokeStyle="#d9eaff";
+ ctx.lineWidth=4;
+ ctx.beginPath();
+ ctx.moveTo(w*.43,horizon);
+ ctx.lineTo(w*.05,h);
+ ctx.moveTo(w*.57,horizon);
+ ctx.lineTo(w*.95,h);
+ ctx.stroke();
+
+ ctx.strokeStyle="#fff";
+ ctx.lineWidth=3;
+ for(let i=0;i<10;i++){
+ let y=(i*85+score*speed)%h;
+ let p=(y/h);
+ let x=w/2;
+ let width=3+p*5;
+ ctx.fillRect(x-width/2,y,width,25*p);
+ }
+}
+
+function carDraw(x,y,scale,color){
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.scale(scale,scale);
+ ctx.fillStyle=color;
+ ctx.beginPath();
+ ctx.roundRect(-24,-42,48,84,12);
+ ctx.fill();
+ ctx.fillStyle="#102b48";
+ ctx.fillRect(-17,-28,34,22);
+ ctx.fillStyle="#9deaff";
+ ctx.fillRect(-16,-39,10,5);
+ ctx.fillRect(6,-39,10,5);
+ ctx.fillStyle="#080808";
+ ctx.fillRect(-29,-25,6,19);
+ ctx.fillRect(23,-25,6,19);
+ ctx.fillRect(-29,17,6,19);
+ ctx.fillRect(23,17,6,19);
+ ctx.fillStyle="#dcefff";
+ ctx.fillRect(-15,26,30,5);
+ ctx.restore();
+}
+
+function spawn(){
+ if(Math.random()<.018){
+ obstacles.push({
+ x:(Math.random()-.5)*w*.55,
+ y:-50
+ });
+ }
+}
+
+function draw(){
+ if(!playing)return;
+ ctx.clearRect(0,0,w,h);
+ road();
+
+ if(left)car-=5;
+ if(right)car+=5;
+ car=Math.max(-w*.32,Math.min(w*.32,car));
+
+ spawn();
+ for(let o of obstacles){
+ o.y+=speed;
+ let scale=.4+o.y/h;
+ let x=w/2+o.x;
+ carDraw(x,o.y,scale,"#bb2637");
+ if(o.y>h-110&&o.y<h-40&&
+ Math.abs(x-(w/2+car))<35){
+ playing=false;
+ document.getElementById("info").innerText=
+ "GAME OVER! SCORE: "+score;
+ }
+ }
+ obstacles=obstacles.filter(o=>o.y<h+60);
+
+ carDraw(w/2+car,h-95,1.1,"#087ee0");
+ if(playing){
+ score++;
+ document.getElementById("info").innerText=
+ "SCORE: "+score+" | NIGHT DRIVE";
+ requestAnimationFrame(draw);
+ }
+}
+
+function control(id,side){
+ let b=document.getElementById(id);
+ b.onpointerdown=e=>{e.preventDefault();side(true)};
+ b.onpointerup=()=>side(false);
+ b.onpointerleave=()=>side(false);
+ b.onpointercancel=()=>side(false);
+}
+control("left",v=>left=v);
+control("right",v=>right=v);
+
+function restart(){
+ car=0;score=0;obstacles=[];
+ playing=true;draw();
+}
+draw();
+</script>
+</body>
+</html>
